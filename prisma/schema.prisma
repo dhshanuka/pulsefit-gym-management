@@ -1,0 +1,72 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+model User {
+  id               String       @id @default(uuid())
+  name             String
+  email            String       @unique
+  password         String
+  role             String       @default("MEMBER") // "ADMIN" | "MEMBER"
+  membershipType   String       @default("NONE")   // "NONE" | "STANDARD" | "ELITE" | "VIP"
+  membershipStatus String       @default("INACTIVE") // "ACTIVE" | "INACTIVE" | "SUSPENDED"
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  bookings         Booking[]
+  workoutLogs      WorkoutLog[]
+}
+
+model Trainer {
+  id             String   @id @default(uuid())
+  name           String
+  specialization String
+  image          String
+  bio            String
+  rating         Float    @default(5.0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  classes        Class[]
+}
+
+model Class {
+  id             String    @id @default(uuid())
+  name           String
+  description    String
+  duration       Int       // In minutes
+  time           String    // e.g. "Monday 09:00 AM", or "2026-05-25T09:00:00Z"
+  trainerId      String
+  trainer        Trainer   @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  capacity       Int       @default(20)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  bookings       Booking[]
+}
+
+model Booking {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  status    String   @default("CONFIRMED") // "CONFIRMED" | "CANCELLED"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, classId])
+}
+
+model WorkoutLog {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date           String   // e.g. "2026-05-25"
+  duration       Int      // In minutes
+  caloriesBurned Int
+  exercises      String   // Hashed or JSON text
+  createdAt      DateTime @default(now())
+}
